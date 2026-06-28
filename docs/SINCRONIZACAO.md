@@ -62,3 +62,50 @@ pnpm drizzle-kit generate   # gera SQL de migração
 |---|---|---|
 | 2026-06-28 | d4426ac0 | Sistema completo inicial — todos os módulos implementados |
 | 2026-06-28 | 353696fe | Bootstrap inicial do projeto |
+| 2026-06-28 | 0bce15c | Sincronização com GitHub + documentação |
+
+---
+
+## Configuração Supabase
+
+**Projeto:** `lvp-aparelhos-auditivos`
+**ID:** `lvwabirrhouchiklvpzy`
+**URL:** https://lvwabirrhouchiklvpzy.supabase.co
+**Região:** us-east-2
+**PostgreSQL:** 17.6
+**Status:** ACTIVE_HEALTHY
+
+### Tabelas Criadas no Supabase (18 tabelas)
+
+| Tabela | Descrição |
+|---|---|
+| `users` | Usuários do sistema com roles |
+| `login_history` | Histórico de logins |
+| `lojas` | Lojas e filiais |
+| `medicos` | Cadastro de médicos |
+| `fonoaudiologas` | Cadastro de fonoaudiólogas |
+| `fono_medico_vinculo` | Vínculo fono-médico com porcentagem |
+| `clientes` | Cadastro completo de clientes |
+| `marcas` | Marcas de aparelhos |
+| `modelos_aparelho` | Modelos de aparelhos auditivos |
+| `aparelhos_estoque` | Estoque por número de série |
+| `acessorios` | Acessórios com controle de estoque |
+| `movimentacoes_estoque` | Movimentações de entrada/saída |
+| `consultas` | Agenda de consultas |
+| `orcamentos` | Orçamentos (venda, garantia, conserto) |
+| `itens_orcamento` | Itens de cada orçamento |
+| `historico_orcamento` | Histórico de status dos orçamentos |
+| `transacoes_financeiras` | Controle financeiro |
+| `atendimentos_cliente` | Histórico de atendimentos |
+
+### Variáveis de Ambiente Configuradas
+
+| Variável | Descrição |
+|---|---|
+| `SUPABASE_URL` | URL do projeto Supabase |
+| `SUPABASE_ANON_KEY` | Chave pública para uso no frontend |
+| `SUPABASE_DB_URL` | String de conexão PostgreSQL direta |
+
+### Painel de Administração Supabase
+
+Acesse: https://supabase.com/dashboard/project/lvwabirrhouchiklvpzy
