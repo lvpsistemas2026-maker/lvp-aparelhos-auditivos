@@ -95,3 +95,12 @@
 - [x] Exibir comissão calculada no detalhe do orçamento
 - [x] Exibir comissão no módulo financeiro (transações e relatórios)
 - [x] Recalcular comissão ao concluir orçamento
+
+## Cadastro Completo de Médicos e Fonoaudiólogas
+
+- [ ] Médicos: adicionar campos CPF, RG, data de nascimento, endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP), clínica/consultório, observações
+- [ ] Fonoaudiólogas: adicionar campos CPF, RG, data de nascimento, endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP), clínica/consultório, observações
+- [ ] Atualizar schema/banco com os novos campos
+- [ ] Atualizar procedures tRPC (create/update) para aceitar os novos campos
+- [ ] Atualizar formulários de criação/edição com os novos campos organizados em seções
+- [ ] Exibir campos relevantes na listagem (expandir colunas ou detalhe)

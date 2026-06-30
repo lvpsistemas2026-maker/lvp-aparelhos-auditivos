@@ -1,0 +1,22 @@
+ALTER TABLE `fonoaudiologas` ADD `cpf` varchar(14);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `rg` varchar(20);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `dataNascimento` date;--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `celular` varchar(20);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `clinica` varchar(200);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `logradouro` varchar(200);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `numero` varchar(20);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `complemento` varchar(100);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `bairro` varchar(100);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `cep` varchar(9);--> statement-breakpoint
+ALTER TABLE `fonoaudiologas` ADD `observacoes` text;--> statement-breakpoint
+ALTER TABLE `medicos` ADD `cpf` varchar(14);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `rg` varchar(20);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `dataNascimento` date;--> statement-breakpoint
+ALTER TABLE `medicos` ADD `celular` varchar(20);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `clinica` varchar(200);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `logradouro` varchar(200);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `numero` varchar(20);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `complemento` varchar(100);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `bairro` varchar(100);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `cep` varchar(9);--> statement-breakpoint
+ALTER TABLE `medicos` ADD `observacoes` text;
