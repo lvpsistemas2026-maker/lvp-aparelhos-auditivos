@@ -16,8 +16,45 @@ export const configuracoesRouter = router({
   listMedicos: protectedProcedure.query(async () => {
     const db = await getDb();
     if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-    return db.select().from(medicos).orderBy(medicos.nome);
+    // Busca médicos com seus vínculos de fonoaudiólogas
+    const listaMedicos = await db.select().from(medicos).orderBy(medicos.nome);
+    const vinculos = await db.select({
+      medicoId: fonoMedicoVinculo.medicoId,
+      fonoId: fonoMedicoVinculo.fonoId,
+      porcentagem: fonoMedicoVinculo.porcentagem,
+      fonoNome: fonoaudiologas.nome,
+      fonoCrfa: fonoaudiologas.crfa,
+    })
+      .from(fonoMedicoVinculo)
+      .innerJoin(fonoaudiologas, eq(fonoMedicoVinculo.fonoId, fonoaudiologas.id))
+      .where(eq(fonoMedicoVinculo.ativo, true));
+    return listaMedicos.map(m => ({
+      ...m,
+      fonoaudiologas: vinculos.filter(v => v.medicoId === m.id),
+    }));
   }),
+
+  updateMedicoFonos: protectedProcedure
+    .input(z.object({
+      medicoId: z.number(),
+      fonoIds: z.array(z.number()),
+    }))
+    .mutation(async ({ input, ctx }) => {
+      requireAdmin(ctx.user.role);
+      const db = await getDb();
+      if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
+      // Desativar vínculos antigos
+      await db.update(fonoMedicoVinculo)
+        .set({ ativo: false })
+        .where(eq(fonoMedicoVinculo.medicoId, input.medicoId));
+      // Criar novos vínculos
+      if (input.fonoIds.length > 0) {
+        await db.insert(fonoMedicoVinculo).values(
+          input.fonoIds.map(fonoId => ({ medicoId: input.medicoId, fonoId, ativo: true }))
+        );
+      }
+      return { success: true };
+    }),
 
   createMedico: protectedProcedure
     .input(z.object({
@@ -28,14 +65,25 @@ export const configuracoesRouter = router({
       email: z.string().email().optional().or(z.literal("")),
       cidade: z.string().optional(),
       estado: z.string().optional(),
-      porcentagem: z.string().optional(),
+      porcentagem: z.string().optional().refine(
+        (v) => !v || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0 && parseFloat(v) <= 100),
+        { message: "Porcentagem deve ser um número entre 0 e 100" }
+      ),
+      fonoIds: z.array(z.number()).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       requireAdmin(ctx.user.role);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      const [r] = await db.insert(medicos).values(input as any);
-      return { id: (r as any).insertId };
+      const { fonoIds, ...medicoData } = input;
+      const [r] = await db.insert(medicos).values(medicoData as any);
+      const medicoId = (r as any).insertId;
+      if (fonoIds && fonoIds.length > 0) {
+        await db.insert(fonoMedicoVinculo).values(
+          fonoIds.map(fonoId => ({ medicoId, fonoId, ativo: true }))
+        );
+      }
+      return { id: medicoId };
     }),
 
   updateMedico: protectedProcedure
@@ -49,15 +97,30 @@ export const configuracoesRouter = router({
         email: z.string().optional(),
         cidade: z.string().optional(),
         estado: z.string().optional(),
-        porcentagem: z.string().optional(),
+        porcentagem: z.string().optional().refine(
+          (v) => !v || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0 && parseFloat(v) <= 100),
+          { message: "Porcentagem deve ser um número entre 0 e 100" }
+        ),
         ativo: z.boolean().optional(),
       }),
+      fonoIds: z.array(z.number()).optional(),
     }))
     .mutation(async ({ input, ctx }) => {
       requireAdmin(ctx.user.role);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
       await db.update(medicos).set(input.data as any).where(eq(medicos.id, input.id));
+      // Atualizar vínculos de fonoaudiólogas se fornecidos
+      if (input.fonoIds !== undefined) {
+        await db.update(fonoMedicoVinculo)
+          .set({ ativo: false })
+          .where(eq(fonoMedicoVinculo.medicoId, input.id));
+        if (input.fonoIds.length > 0) {
+          await db.insert(fonoMedicoVinculo).values(
+            input.fonoIds.map(fonoId => ({ medicoId: input.id, fonoId, ativo: true }))
+          );
+        }
+      }
       return { success: true };
     }),
 

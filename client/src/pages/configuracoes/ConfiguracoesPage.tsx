@@ -19,30 +19,49 @@ import { useAuth } from "@/_core/hooks/useAuth";
 function MedicosTab() {
   const [showAdd, setShowAdd] = useState(false);
   const [editing, setEditing] = useState<any>(null);
+  const [addFonoIds, setAddFonoIds] = useState<number[]>([]);
+  const [editFonoIds, setEditFonoIds] = useState<number[]>([]);
   const utils = trpc.useUtils();
 
   const { data: medicos, isLoading } = trpc.configuracoes.listMedicos.useQuery();
+  const { data: fonos, isLoading: fonosLoading } = trpc.configuracoes.listFonos.useQuery();
+
   const createMutation = trpc.configuracoes.createMedico.useMutation({
-    onSuccess: () => { toast.success("Médico cadastrado!"); utils.configuracoes.listMedicos.invalidate(); setShowAdd(false); addForm.reset(); },
+    onSuccess: () => {
+      toast.success("Médico cadastrado!");
+      utils.configuracoes.listMedicos.invalidate();
+      setShowAdd(false);
+      addForm.reset();
+      setAddFonoIds([]);
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const updateMutation = trpc.configuracoes.updateMedico.useMutation({
-    onSuccess: () => { toast.success("Médico atualizado!"); utils.configuracoes.listMedicos.invalidate(); setEditing(null); },
+    onSuccess: () => {
+      toast.success("Médico atualizado!");
+      utils.configuracoes.listMedicos.invalidate();
+      setEditing(null);
+    },
     onError: (e: any) => toast.error(e.message),
   });
 
-  const addForm = useForm({ defaultValues: { nome: "", crm: "", especialidade: "", telefone: "", email: "" } });
-  const editForm = useForm({ defaultValues: { nome: "", crm: "", especialidade: "", telefone: "", email: "" } });
+  const addForm = useForm({ defaultValues: { nome: "", crm: "", especialidade: "", telefone: "", email: "", porcentagem: "" } });
+  const editForm = useForm({ defaultValues: { nome: "", crm: "", especialidade: "", telefone: "", email: "", porcentagem: "" } });
 
   const onAdd = addForm.handleSubmit((data) => {
     if (!data.nome) return;
-    createMutation.mutate(data);
+    createMutation.mutate({ ...data, fonoIds: addFonoIds });
   });
 
   const onEdit = editForm.handleSubmit((data) => {
     if (!editing) return;
-    updateMutation.mutate({ id: editing.id, data });
+    updateMutation.mutate({ id: editing.id, data, fonoIds: editFonoIds });
   });
+
+  const toggleFono = (fonoId: number, list: number[], setList: (v: number[]) => void) => {
+    if (list.includes(fonoId)) setList(list.filter(id => id !== fonoId));
+    else setList([...list, fonoId]);
+  };
 
   return (
     <div className="space-y-4">
@@ -60,24 +79,42 @@ function MedicosTab() {
                 <TableHead>Nome</TableHead>
                 <TableHead className="hidden sm:table-cell">CRM</TableHead>
                 <TableHead className="hidden md:table-cell">Especialidade</TableHead>
-                <TableHead className="hidden lg:table-cell">Contato</TableHead>
+                <TableHead className="hidden lg:table-cell">% Comissão</TableHead>
+                <TableHead className="hidden xl:table-cell">Fonoaudiólogas</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 4 }).map((_, i) => (
-                  <TableRow key={i}>{Array.from({ length: 5 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
+                  <TableRow key={i}>{Array.from({ length: 6 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
                 ))
               ) : medicos?.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Nenhum médico cadastrado</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhum médico cadastrado</TableCell></TableRow>
               ) : (
                 medicos?.map((m: any) => (
                   <TableRow key={m.id} className="hover:bg-muted/40">
                     <TableCell className="font-medium text-sm">Dr. {m.nome}</TableCell>
                     <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{m.crm ?? "—"}</TableCell>
                     <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{m.especialidade ?? "—"}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{m.telefone ?? m.email ?? "—"}</TableCell>
+                    <TableCell className="hidden lg:table-cell text-sm">
+                      {m.porcentagem && parseFloat(m.porcentagem) > 0 ? (
+                        <Badge variant="secondary" className="font-semibold">{parseFloat(m.porcentagem).toFixed(1)}%</Badge>
+                      ) : (
+                        <span className="text-muted-foreground">—</span>
+                      )}
+                    </TableCell>
+                    <TableCell className="hidden xl:table-cell">
+                      <div className="flex flex-wrap gap-1">
+                        {m.fonoaudiologas && m.fonoaudiologas.length > 0 ? (
+                          m.fonoaudiologas.map((f: any) => (
+                            <Badge key={f.fonoId} variant="outline" className="text-xs">{f.fonoNome}</Badge>
+                          ))
+                        ) : (
+                          <span className="text-xs text-muted-foreground">Sem vínculo</span>
+                        )}
+                      </div>
+                    </TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
                         setEditing(m);
@@ -86,6 +123,8 @@ function MedicosTab() {
                         editForm.setValue("especialidade", m.especialidade ?? "");
                         editForm.setValue("telefone", m.telefone ?? "");
                         editForm.setValue("email", m.email ?? "");
+                        editForm.setValue("porcentagem", m.porcentagem ?? "");
+                        setEditFonoIds((m.fonoaudiologas ?? []).map((f: any) => f.fonoId));
                       }}>
                         <Edit className="w-3.5 h-3.5" />
                       </Button>
@@ -98,10 +137,11 @@ function MedicosTab() {
         </CardContent>
       </Card>
 
-      <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="max-w-md">
+      {/* Dialog: Novo Médico */}
+      <Dialog open={showAdd} onOpenChange={(open) => { setShowAdd(open); if (!open) { addForm.reset(); setAddFonoIds([]); } }}>
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Novo Médico</DialogTitle></DialogHeader>
-          <form onSubmit={onAdd} className="space-y-3">
+          <form onSubmit={onAdd} className="space-y-4">
             <div><Label>Nome *</Label><Input {...addForm.register("nome")} placeholder="Nome completo" className="mt-1.5" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label>CRM</Label><Input {...addForm.register("crm")} placeholder="CRM/UF" className="mt-1.5" /></div>
@@ -111,18 +151,59 @@ function MedicosTab() {
               <div><Label>Telefone</Label><Input {...addForm.register("telefone")} placeholder="(00) 00000-0000" className="mt-1.5" /></div>
               <div><Label>E-mail</Label><Input {...addForm.register("email")} type="email" className="mt-1.5" /></div>
             </div>
+            <div>
+              <Label>Porcentagem de Comissão (%)</Label>
+              <div className="relative mt-1.5">
+                <Input
+                  {...addForm.register("porcentagem")}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  placeholder="Ex: 5.0"
+                  className="pr-8"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Porcentagem que o médico recebe sobre cada venda de aparelho auditivo</p>
+            </div>
+            <div>
+              <Label>Fonoaudiólogas Vinculadas</Label>
+              <p className="text-xs text-muted-foreground mb-2">Selecione as fonoaudiólogas que trabalham na mesma clínica (opcional)</p>
+              {fonosLoading ? (
+                <div className="border rounded-md p-3"><Skeleton className="h-4 w-full" /></div>
+              ) : fonos && fonos.length > 0 ? (
+                <div className="border rounded-md p-3 space-y-2 max-h-40 overflow-y-auto">
+                  {fonos.map((f: any) => (
+                    <label key={f.id} className="flex items-center gap-2 cursor-pointer hover:bg-muted/40 rounded px-1 py-0.5">
+                      <input
+                        type="checkbox"
+                        checked={addFonoIds.includes(f.id)}
+                        onChange={() => toggleFono(f.id, addFonoIds, setAddFonoIds)}
+                        className="rounded"
+                      />
+                      <span className="text-sm">{f.nome}</span>
+                      {f.crfa && <span className="text-xs text-muted-foreground">CRFa {f.crfa}</span>}
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground border rounded-md p-3">Nenhuma fonoaudióloga cadastrada ainda. Cadastre fonoaudiólogas na aba correspondente.</p>
+              )}
+            </div>
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>Cancelar</Button>
+              <Button type="button" variant="outline" onClick={() => { setShowAdd(false); addForm.reset(); setAddFonoIds([]); }}>Cancelar</Button>
               <Button type="submit" disabled={createMutation.isPending}>Cadastrar</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
+      {/* Dialog: Editar Médico */}
       <Dialog open={editing !== null} onOpenChange={open => !open && setEditing(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Editar Médico</DialogTitle></DialogHeader>
-          <form onSubmit={onEdit} className="space-y-3">
+          <form onSubmit={onEdit} className="space-y-4">
             <div><Label>Nome *</Label><Input {...editForm.register("nome")} className="mt-1.5" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label>CRM</Label><Input {...editForm.register("crm")} className="mt-1.5" /></div>
@@ -132,9 +213,48 @@ function MedicosTab() {
               <div><Label>Telefone</Label><Input {...editForm.register("telefone")} className="mt-1.5" /></div>
               <div><Label>E-mail</Label><Input {...editForm.register("email")} type="email" className="mt-1.5" /></div>
             </div>
+            <div>
+              <Label>Porcentagem de Comissão (%)</Label>
+              <div className="relative mt-1.5">
+                <Input
+                  {...editForm.register("porcentagem")}
+                  type="number"
+                  min="0"
+                  max="100"
+                  step="0.1"
+                  className="pr-8"
+                />
+                <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+              </div>
+              <p className="text-xs text-muted-foreground mt-1">Porcentagem que o médico recebe sobre cada venda de aparelho auditivo</p>
+            </div>
+            <div>
+              <Label>Fonoaudiólogas Vinculadas</Label>
+              <p className="text-xs text-muted-foreground mb-2">Selecione as fonoaudiólogas que trabalham na mesma clínica (opcional)</p>
+              {fonosLoading ? (
+                <div className="border rounded-md p-3"><Skeleton className="h-4 w-full" /></div>
+              ) : fonos && fonos.length > 0 ? (
+                <div className="border rounded-md p-3 space-y-2 max-h-40 overflow-y-auto">
+                  {fonos.map((f: any) => (
+                    <label key={f.id} className="flex items-center gap-2 cursor-pointer hover:bg-muted/40 rounded px-1 py-0.5">
+                      <input
+                        type="checkbox"
+                        checked={editFonoIds.includes(f.id)}
+                        onChange={() => toggleFono(f.id, editFonoIds, setEditFonoIds)}
+                        className="rounded"
+                      />
+                      <span className="text-sm">{f.nome}</span>
+                      {f.crfa && <span className="text-xs text-muted-foreground">CRFa {f.crfa}</span>}
+                    </label>
+                  ))}
+                </div>
+              ) : (
+                <p className="text-sm text-muted-foreground border rounded-md p-3">Nenhuma fonoaudióloga cadastrada ainda.</p>
+              )}
+            </div>
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
-              <Button type="submit" disabled={updateMutation.isPending}>Salvar</Button>
+              <Button type="submit" disabled={updateMutation.isPending}>Salvar Alterações</Button>
             </DialogFooter>
           </form>
         </DialogContent>

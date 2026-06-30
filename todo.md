@@ -68,3 +68,11 @@
 - [x] Escrever testes vitest para procedures principais (19 testes passando)
 - [x] Verificar responsividade em mobile e tablet
 - [x] Checkpoint final e entrega
+
+## Melhorias Módulo Médicos
+
+- [x] Exibir coluna Porcentagem (%) na listagem de médicos
+- [x] Adicionar campo Porcentagem no formulário de criação/edição de médicos
+- [x] Adicionar seção de vinculação de Fonoaudiólogas ao médico (0 ou mais)
+- [x] Exibir fonoaudiólogas vinculadas na listagem de médicos
+- [x] Criar/atualizar procedures tRPC para gerenciar vínculos médico-fono
