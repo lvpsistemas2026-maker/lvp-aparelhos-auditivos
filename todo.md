@@ -84,3 +84,14 @@
 - [x] Exibir colunas de porcentagem na listagem de fonoaudiólogas
 - [x] Adicionar campos de porcentagem nos formulários de criação/edição
 - [x] Validação server-side: valores entre 0 e 100
+
+## Comissão de Fonoaudióloga nos Orçamentos
+
+- [x] Adicionar campo indicacaoMedica (boolean) na tabela orcamentos no schema
+- [x] Adicionar campos comissaoFonoValor e comissaoFonoPorcentagem na tabela orcamentos
+- [x] Aplicar migração no banco de dados
+- [x] Campo "Com indicação médica / Sem indicação médica" no formulário de orçamento
+- [x] Cálculo automático da comissão ao selecionar fonoaudióloga + tipo de indicação
+- [x] Exibir comissão calculada no detalhe do orçamento
+- [x] Exibir comissão no módulo financeiro (transações e relatórios)
+- [x] Recalcular comissão ao concluir orçamento

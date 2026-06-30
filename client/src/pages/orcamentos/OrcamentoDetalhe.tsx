@@ -109,6 +109,11 @@ export default function OrcamentoDetalhe() {
   const subtotal = itens.reduce((acc: number, item: any) => acc + parseFloat(item.subtotal ?? "0"), 0);
   const desconto = parseFloat(orcamento.desconto ?? "0");
   const total = parseFloat(orcamento.total ?? "0");
+  const comissaoFonoValor = parseFloat(orcamento.comissaoFonoValor ?? "0");
+  const comissaoFonoPct = parseFloat(orcamento.comissaoFonoPorcentagem ?? "0");
+  const comissaoMedicoValor = parseFloat(orcamento.comissaoMedicoValor ?? "0");
+  const comissaoMedicoPct = parseFloat(orcamento.comissaoMedicoPorcentagem ?? "0");
+  const temComissao = (comissaoFonoValor > 0 || comissaoMedicoValor > 0) && orcamento.tipo === "venda";
 
   return (
     <div className="p-6 space-y-5">
@@ -222,6 +227,56 @@ export default function OrcamentoDetalhe() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Comissões - só exibe em vendas */}
+          {orcamento.tipo === "venda" && (
+            <Card className="border-amber-200 bg-amber-50/50">
+              <CardContent className="p-4 space-y-3">
+                <div className="flex items-center justify-between">
+                  <p className="text-xs font-semibold text-amber-900 uppercase tracking-wide">Comissões</p>
+                  <Badge
+                    variant="outline"
+                    className={orcamento.indicacaoMedica
+                      ? "text-blue-700 border-blue-300 bg-blue-50"
+                      : "text-green-700 border-green-300 bg-green-50"}
+                  >
+                    {orcamento.indicacaoMedica ? "Com Indicação Médica" : "Sem Indicação Médica"}
+                  </Badge>
+                </div>
+                {fonoNome && (
+                  <div className="flex justify-between items-center text-sm">
+                    <div>
+                      <p className="text-xs text-amber-700">Fonoaudióloga</p>
+                      <p className="font-medium text-amber-900">{fonoNome}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-amber-700">{comissaoFonoPct.toFixed(1)}%</p>
+                      <p className="font-bold text-amber-900">
+                        {comissaoFonoValor > 0 ? formatCurrency(comissaoFonoValor) : <span className="text-muted-foreground text-xs">Calculado ao concluir</span>}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {medicoNome && comissaoMedicoPct > 0 && (
+                  <div className="flex justify-between items-center text-sm">
+                    <div>
+                      <p className="text-xs text-amber-700">Médico</p>
+                      <p className="font-medium text-amber-900">Dr. {medicoNome}</p>
+                    </div>
+                    <div className="text-right">
+                      <p className="text-xs text-amber-700">{comissaoMedicoPct.toFixed(1)}%</p>
+                      <p className="font-bold text-amber-900">
+                        {comissaoMedicoValor > 0 ? formatCurrency(comissaoMedicoValor) : <span className="text-muted-foreground text-xs">Calculado ao concluir</span>}
+                      </p>
+                    </div>
+                  </div>
+                )}
+                {!fonoNome && !medicoNome && (
+                  <p className="text-xs text-amber-700">Nenhum profissional vinculado a este orçamento.</p>
+                )}
+              </CardContent>
+            </Card>
+          )}
 
           {orcamento.observacoes && (
             <Card>

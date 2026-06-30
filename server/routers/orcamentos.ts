@@ -119,6 +119,7 @@ export const orcamentosRouter = router({
       tipo: z.enum(["venda","garantia","conserto"]),
       medicoId: z.number().optional(),
       fonoId: z.number().optional(),
+      indicacaoMedica: z.boolean().default(false),
       observacoes: z.string().optional(),
       formaPagamento: z.enum(["dinheiro","cartao_credito","cartao_debito","pix","boleto","cheque","financiamento","outro"]).optional(),
       numeroParcelas: z.number().optional(),
@@ -134,6 +135,30 @@ export const orcamentosRouter = router({
       const desconto = parseFloat(input.desconto ?? "0");
       const total = subtotal - desconto;
 
+      // Calcular comissão da fonoaudióloga
+      let comissaoFonoPorcentagem = 0;
+      let comissaoFonoValor = 0;
+      if (input.fonoId && input.tipo === "venda") {
+        const [fono] = await db.select().from(fonoaudiologas).where(eq(fonoaudiologas.id, input.fonoId)).limit(1);
+        if (fono) {
+          comissaoFonoPorcentagem = input.indicacaoMedica
+            ? parseFloat(fono.porcentagemComIndicacao ?? "10")
+            : parseFloat(fono.porcentagemSemIndicacao ?? "20");
+          comissaoFonoValor = (total * comissaoFonoPorcentagem) / 100;
+        }
+      }
+
+      // Calcular comissão do médico
+      let comissaoMedicoPorcentagem = 0;
+      let comissaoMedicoValor = 0;
+      if (input.medicoId && input.tipo === "venda") {
+        const [medico] = await db.select().from(medicos).where(eq(medicos.id, input.medicoId)).limit(1);
+        if (medico) {
+          comissaoMedicoPorcentagem = parseFloat(medico.porcentagem ?? "0");
+          comissaoMedicoValor = (total * comissaoMedicoPorcentagem) / 100;
+        }
+      }
+
       const [r] = await db.insert(orcamentos).values({
         numero,
         clienteId: input.clienteId,
@@ -141,6 +166,11 @@ export const orcamentosRouter = router({
         tipo: input.tipo,
         medicoId: input.medicoId,
         fonoId: input.fonoId,
+        indicacaoMedica: input.indicacaoMedica,
+        comissaoFonoPorcentagem: comissaoFonoPorcentagem.toFixed(2),
+        comissaoFonoValor: comissaoFonoValor.toFixed(2),
+        comissaoMedicoPorcentagem: comissaoMedicoPorcentagem.toFixed(2),
+        comissaoMedicoValor: comissaoMedicoValor.toFixed(2),
         observacoes: input.observacoes,
         formaPagamento: input.formaPagamento,
         numeroParcelas: input.numeroParcelas ?? 1,
@@ -210,6 +240,41 @@ export const orcamentosRouter = router({
 
       // Criar transação financeira ao concluir
       if (input.status === "concluido" && orc.total) {
+        // Recalcular comissões com o total atual (caso tenha sido editado)
+        let comissaoFonoPorcentagem = parseFloat(orc.comissaoFonoPorcentagem ?? "0");
+        let comissaoFonoValor = parseFloat(orc.comissaoFonoValor ?? "0");
+        let comissaoMedicoPorcentagem = parseFloat(orc.comissaoMedicoPorcentagem ?? "0");
+        let comissaoMedicoValor = parseFloat(orc.comissaoMedicoValor ?? "0");
+
+        // Sempre recalcular ao concluir com base no total final
+        if (orc.fonoId && orc.tipo === "venda") {
+          comissaoFonoValor = 0; // força recalculo
+        }
+        if (orc.fonoId && orc.tipo === "venda") {
+          const [fono] = await db.select().from(fonoaudiologas).where(eq(fonoaudiologas.id, orc.fonoId)).limit(1);
+          if (fono) {
+            comissaoFonoPorcentagem = orc.indicacaoMedica
+              ? parseFloat(fono.porcentagemComIndicacao ?? "10")
+              : parseFloat(fono.porcentagemSemIndicacao ?? "20");
+            comissaoFonoValor = (parseFloat(orc.total) * comissaoFonoPorcentagem) / 100;
+          }
+        }
+        if (comissaoMedicoValor === 0 && orc.medicoId && orc.tipo === "venda") {
+          const [medico] = await db.select().from(medicos).where(eq(medicos.id, orc.medicoId)).limit(1);
+          if (medico) {
+            comissaoMedicoPorcentagem = parseFloat(medico.porcentagem ?? "0");
+            comissaoMedicoValor = (parseFloat(orc.total) * comissaoMedicoPorcentagem) / 100;
+          }
+        }
+
+        // Atualizar comissões no orçamento
+        await db.update(orcamentos).set({
+          comissaoFonoPorcentagem: comissaoFonoPorcentagem.toFixed(2),
+          comissaoFonoValor: comissaoFonoValor.toFixed(2),
+          comissaoMedicoPorcentagem: comissaoMedicoPorcentagem.toFixed(2),
+          comissaoMedicoValor: comissaoMedicoValor.toFixed(2),
+        } as any).where(eq(orcamentos.id, input.id));
+
         await db.insert(transacoesFinanceiras).values({
           orcamentoId: input.id,
           lojaId: orc.lojaId,

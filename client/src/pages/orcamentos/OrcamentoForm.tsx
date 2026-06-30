@@ -53,12 +53,19 @@ export default function OrcamentoForm() {
   const [desconto, setDesconto] = useState<string>("0");
   const [observacoes, setObservacoes] = useState<string>("");
   const [itens, setItens] = useState<ItemOrcamento[]>([]);
+  const [indicacaoMedica, setIndicacaoMedica] = useState<boolean>(false);
 
   const { data: clientes } = trpc.clientes.list.useQuery({ pageSize: 100 });
   const { data: medicos } = trpc.configuracoes.listMedicos.useQuery();
   const { data: fonos } = trpc.configuracoes.listFonos.useQuery();
   const { data: lojas } = trpc.configuracoes.listLojas.useQuery();
   const { data: modelos } = trpc.estoque.listModelos.useQuery({});
+
+  // Buscar porcentagens reais da fonoaudióloga selecionada
+  const fonoSelecionada = fonos?.find((f: any) => f.id === parseInt(fonoId));
+  const pctComIndicacao = fonoSelecionada ? parseFloat(fonoSelecionada.porcentagemComIndicacao ?? "10") : 10;
+  const pctSemIndicacao = fonoSelecionada ? parseFloat(fonoSelecionada.porcentagemSemIndicacao ?? "20") : 20;
+  const pctAtual = indicacaoMedica ? pctComIndicacao : pctSemIndicacao;
   const { data: acessorios } = trpc.estoque.listAcessorios.useQuery({ pageSize: 100 });
 
   const createMutation = trpc.orcamentos.create.useMutation({
@@ -116,6 +123,7 @@ export default function OrcamentoForm() {
       medicoId: medicoId ? parseInt(medicoId) : undefined,
       fonoId: fonoId ? parseInt(fonoId) : undefined,
       lojaId: lojaId ? parseInt(lojaId) : undefined,
+      indicacaoMedica,
       formaPagamento: formaPagamento as any || undefined,
       numeroParcelas: parseInt(numeroParcelas) || 1,
       desconto: descontoGeral.toFixed(2),
@@ -224,6 +232,53 @@ export default function OrcamentoForm() {
               </Select>
             </div>
           </div>
+
+          {/* Indicação Médica - só exibe em vendas */}
+          {tipo === "venda" && (
+            <div className="rounded-lg border bg-blue-50/50 p-4 space-y-2">
+              <Label className="text-sm font-semibold text-blue-900">Indicação Médica</Label>
+              <p className="text-xs text-blue-700 mb-3">
+                Define a porcentagem de comissão da fonoaudióloga: com indicação (10%) ou sem indicação (20%)
+              </p>
+              <div className="flex gap-3">
+                <button
+                  type="button"
+                  onClick={() => setIndicacaoMedica(true)}
+                  className={`flex-1 py-2.5 px-4 rounded-lg border text-sm font-medium transition-all ${
+                    indicacaoMedica
+                      ? "bg-blue-600 text-white border-blue-600 shadow-sm"
+                      : "border-blue-200 text-blue-700 bg-white hover:border-blue-400"
+                  }`}
+                >
+                  ✓ Com Indicação Médica
+                </button>
+                <button
+                  type="button"
+                  onClick={() => setIndicacaoMedica(false)}
+                  className={`flex-1 py-2.5 px-4 rounded-lg border text-sm font-medium transition-all ${
+                    !indicacaoMedica
+                      ? "bg-green-600 text-white border-green-600 shadow-sm"
+                      : "border-green-200 text-green-700 bg-white hover:border-green-400"
+                  }`}
+                >
+                  Sem Indicação Médica
+                </button>
+              </div>
+              {fonoId && (
+                <div className="mt-2 flex items-center gap-2">
+                  <span className="text-xs text-blue-700">Comissão estimada da fonoaudióloga:</span>
+                  <span className="text-xs font-bold text-blue-900">
+                    {pctAtual.toFixed(1)}%
+                    {totalGeral > 0 && (
+                      <span className="ml-1 text-blue-600">
+                        = R$ {((totalGeral * pctAtual) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2 })}
+                      </span>
+                    )}
+                  </span>
+                </div>
+              )}
+            </div>
+          )}
         </CardContent>
       </Card>
 

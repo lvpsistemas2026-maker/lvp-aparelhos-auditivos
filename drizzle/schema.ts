@@ -274,6 +274,13 @@ export const orcamentos = mysqlTable("orcamentos", {
   // Profissionais
   medicoId: int("medicoId").references(() => medicos.id),
   fonoId: int("fonoId").references(() => fonoaudiologas.id),
+  // Indicação médica e comissão da fonoaudióloga
+  indicacaoMedica: boolean("indicacaoMedica").default(false).notNull(),
+  comissaoFonoPorcentagem: decimal("comissaoFonoPorcentagem", { precision: 5, scale: 2 }).default("0.00"),
+  comissaoFonoValor: decimal("comissaoFonoValor", { precision: 10, scale: 2 }).default("0.00"),
+  // Comissão do médico
+  comissaoMedicoPorcentagem: decimal("comissaoMedicoPorcentagem", { precision: 5, scale: 2 }).default("0.00"),
+  comissaoMedicoValor: decimal("comissaoMedicoValor", { precision: 10, scale: 2 }).default("0.00"),
   // Controle
   observacoes: text("observacoes"),
   usuarioCriouId: int("usuarioCriouId").references(() => users.id),
