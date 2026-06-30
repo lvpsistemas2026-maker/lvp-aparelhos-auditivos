@@ -98,9 +98,25 @@
 
 ## Cadastro Completo de Médicos e Fonoaudiólogas
 
-- [ ] Médicos: adicionar campos CPF, RG, data de nascimento, endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP), clínica/consultório, observações
-- [ ] Fonoaudiólogas: adicionar campos CPF, RG, data de nascimento, endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP), clínica/consultório, observações
-- [ ] Atualizar schema/banco com os novos campos
-- [ ] Atualizar procedures tRPC (create/update) para aceitar os novos campos
-- [ ] Atualizar formulários de criação/edição com os novos campos organizados em seções
-- [ ] Exibir campos relevantes na listagem (expandir colunas ou detalhe)
+- [x] Médicos: adicionar campos CPF, RG, data de nascimento, endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP), clínica/consultório, observações
+- [x] Fonoaudiólogas: adicionar campos CPF, RG, data de nascimento, endereço completo (logradouro, número, complemento, bairro, cidade, estado, CEP), clínica/consultório, observações
+- [x] Atualizar schema/banco com os novos campos
+- [x] Atualizar procedures tRPC (create/update) para aceitar os novos campos
+- [x] Atualizar formulários de criação/edição com os novos campos organizados em seções
+- [x] Exibir campos relevantes na listagem (expandir colunas ou detalhe)
+
+## Busca Automática de Endereço por CEP
+
+- [ ] Criar hook useCepLookup que consulta a API ViaCEP e retorna logradouro, bairro, cidade, estado
+- [ ] Integrar hook no formulário de Médicos (MedicoFormFields): preencher campos ao digitar CEP válido
+- [ ] Integrar hook no formulário de Fonoaudiólogas (FonoFormFields): preencher campos ao digitar CEP válido
+- [ ] Exibir estado de loading (spinner) enquanto busca o CEP
+- [ ] Exibir mensagem de erro se CEP não encontrado ou inválido
+
+## Validação de Formulários e Correção de SQL
+
+- [ ] Corrigir erro de SQL no updateFono (campos incompatíveis com schema atual)
+- [ ] Adicionar validação com react-hook-form (required) no formulário de Médico
+- [ ] Adicionar validação com react-hook-form (required) no formulário de Fonoaudióloga
+- [ ] Destacar campos obrigatórios com borda vermelha e mensagem de erro ao tentar salvar
+- [ ] Desabilitar botão Salvar enquanto há erros de validação

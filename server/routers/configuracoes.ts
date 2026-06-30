@@ -131,7 +131,16 @@ export const configuracoesRouter = router({
       requireAdmin(ctx.user.role);
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
-      await db.update(medicos).set(input.data as any).where(eq(medicos.id, input.id));
+      // Filtrar campos undefined para evitar erros de SQL
+      const updateData = Object.fromEntries(
+        Object.entries(input.data).filter(([, v]) => v !== undefined && v !== "")
+      );
+      if (updateData.porcentagem !== undefined) {
+        updateData.porcentagem = String(parseFloat(updateData.porcentagem as string) || 0);
+      }
+      if (Object.keys(updateData).length > 0) {
+        await db.update(medicos).set(updateData as any).where(eq(medicos.id, input.id));
+      }
       // Atualizar vínculos de fonoaudiólogas se fornecidos
       if (input.fonoIds !== undefined) {
         await db.update(fonoMedicoVinculo)
@@ -249,7 +258,21 @@ export const configuracoesRouter = router({
       const db = await getDb();
       if (!db) throw new TRPCError({ code: "INTERNAL_SERVER_ERROR" });
 
-      await db.update(fonoaudiologas).set(input.data as any).where(eq(fonoaudiologas.id, input.id));
+      // Filtrar campos undefined para evitar erros de SQL
+      const updateData = Object.fromEntries(
+        Object.entries(input.data).filter(([, v]) => v !== undefined && v !== "")
+      );
+      // Converter porcentagens para decimal se presentes
+      if (updateData.porcentagemComIndicacao !== undefined) {
+        updateData.porcentagemComIndicacao = String(parseFloat(updateData.porcentagemComIndicacao as string) || 10);
+      }
+      if (updateData.porcentagemSemIndicacao !== undefined) {
+        updateData.porcentagemSemIndicacao = String(parseFloat(updateData.porcentagemSemIndicacao as string) || 20);
+      }
+
+      if (Object.keys(updateData).length > 0) {
+        await db.update(fonoaudiologas).set(updateData as any).where(eq(fonoaudiologas.id, input.id));
+      }
 
       if (input.vinculos) {
         // Desativar vínculos antigos

@@ -12,8 +12,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Skeleton } from "@/components/ui/skeleton";
 import { useForm } from "react-hook-form";
 import { toast } from "sonner";
-import { Plus, Edit, Stethoscope, Users, Building2, UserCog, Phone, Mail } from "lucide-react";
+import { Plus, Edit, Stethoscope, Users, Building2, UserCog, Phone, Mail, Loader2, Search } from "lucide-react";
 import { useAuth } from "@/_core/hooks/useAuth";
+import { useCepLookup } from "@/hooks/useCepLookup";
+import { maskPhone, maskCelular } from "@/hooks/usePhoneMask";
 
 // ─── Médicos ─────────────────────────────────────────────────────────────────
 const MEDICO_DEFAULTS = {
@@ -27,6 +29,37 @@ function MedicoFormFields({ form, fonos, fonosLoading, fonoIds, setFonoIds, isEd
   form: any; fonos: any; fonosLoading: boolean;
   fonoIds: number[]; setFonoIds: (v: number[]) => void; isEdit?: boolean;
 }) {
+  const { loading: cepLoading, error: cepError, lookup: lookupCep } = useCepLookup();
+  const { errors } = form.formState;
+
+  const handleCepBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
+    const cep = e.target.value;
+    if (cep.replace(/\D/g, "").length === 8) {
+      const data = await lookupCep(cep);
+      if (data) {
+        form.setValue("logradouro", data.logradouro, { shouldDirty: true });
+        form.setValue("bairro", data.bairro, { shouldDirty: true });
+        form.setValue("cidade", data.cidade, { shouldDirty: true });
+        form.setValue("estado", data.estado, { shouldDirty: true });
+        toast.success("Endereço preenchido automaticamente!");
+      }
+    }
+  };
+
+  const handleCepSearch = async () => {
+    const cep = form.getValues("cep");
+    const data = await lookupCep(cep);
+    if (data) {
+      form.setValue("logradouro", data.logradouro, { shouldDirty: true });
+      form.setValue("bairro", data.bairro, { shouldDirty: true });
+      form.setValue("cidade", data.cidade, { shouldDirty: true });
+      form.setValue("estado", data.estado, { shouldDirty: true });
+      toast.success("Endereço preenchido automaticamente!");
+    } else if (cepError) {
+      toast.error(cepError);
+    }
+  };
+
   const toggleFono = (id: number) => {
     if (fonoIds.includes(id)) setFonoIds(fonoIds.filter(x => x !== id));
     else setFonoIds([...fonoIds, id]);
@@ -36,7 +69,15 @@ function MedicoFormFields({ form, fonos, fonosLoading, fonoIds, setFonoIds, isEd
       {/* Dados Profissionais */}
       <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Dados Profissionais</p>
-        <div><Label>Nome Completo *</Label><Input {...form.register("nome")} placeholder="Nome completo" className="mt-1.5" /></div>
+        <div>
+          <Label>Nome Completo <span className="text-destructive">*</span></Label>
+          <Input
+            {...form.register("nome", { required: "Nome é obrigatório" })}
+            placeholder="Nome completo"
+            className={`mt-1.5 ${errors.nome ? "border-destructive focus-visible:ring-destructive" : ""}`}
+          />
+          <FieldError message={errors.nome?.message} />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div><Label>CRM</Label><Input {...form.register("crm")} placeholder="CRM/UF" className="mt-1.5" /></div>
           <div><Label>Especialidade</Label><Input {...form.register("especialidade")} placeholder="Otorrinolaringologia" className="mt-1.5" /></div>
@@ -58,14 +99,57 @@ function MedicoFormFields({ form, fonos, fonosLoading, fonoIds, setFonoIds, isEd
       <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Contato</p>
         <div className="grid grid-cols-2 gap-3">
-          <div><Label>Telefone</Label><Input {...form.register("telefone")} placeholder="(00) 0000-0000" className="mt-1.5" /></div>
-          <div><Label>Celular</Label><Input {...form.register("celular")} placeholder="(00) 00000-0000" className="mt-1.5" /></div>
+          <div>
+            <Label>Telefone</Label>
+            <Input
+              {...form.register("telefone")}
+              placeholder="(00) 0000-0000"
+              maxLength={14}
+              className="mt-1.5"
+              onChange={(e) => form.setValue("telefone", maskPhone(e.target.value), { shouldDirty: true })}
+            />
+          </div>
+          <div>
+            <Label>Celular</Label>
+            <Input
+              {...form.register("celular")}
+              placeholder="(00) 00000-0000"
+              maxLength={15}
+              className="mt-1.5"
+              onChange={(e) => form.setValue("celular", maskCelular(e.target.value), { shouldDirty: true })}
+            />
+          </div>
         </div>
         <div><Label>E-mail</Label><Input {...form.register("email")} type="email" placeholder="medico@clinica.com.br" className="mt-1.5" /></div>
       </div>
       {/* Endereço */}
       <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Endereço</p>
+        {/* CEP com busca automática */}
+        <div>
+          <Label>CEP</Label>
+          <div className="flex gap-2 mt-1.5">
+            <Input
+              {...form.register("cep")}
+              placeholder="00000-000"
+              maxLength={9}
+              onBlur={handleCepBlur}
+              className="flex-1"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCepSearch}
+              disabled={cepLoading}
+              className="shrink-0 gap-1.5 px-3"
+            >
+              {cepLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+              {cepLoading ? "Buscando..." : "Buscar"}
+            </Button>
+          </div>
+          {cepError && <p className="text-xs text-destructive mt-1">{cepError}</p>}
+        </div>
         <div className="grid grid-cols-3 gap-3">
           <div className="col-span-2"><Label>Logradouro</Label><Input {...form.register("logradouro")} placeholder="Rua, Av., Alameda..." className="mt-1.5" /></div>
           <div><Label>Número</Label><Input {...form.register("numero")} placeholder="Nº" className="mt-1.5" /></div>
@@ -74,9 +158,8 @@ function MedicoFormFields({ form, fonos, fonosLoading, fonoIds, setFonoIds, isEd
           <div><Label>Complemento</Label><Input {...form.register("complemento")} placeholder="Sala, Andar..." className="mt-1.5" /></div>
           <div><Label>Bairro</Label><Input {...form.register("bairro")} placeholder="Bairro" className="mt-1.5" /></div>
         </div>
-        <div className="grid grid-cols-3 gap-3">
-          <div className="col-span-1"><Label>CEP</Label><Input {...form.register("cep")} placeholder="00000-000" className="mt-1.5" /></div>
-          <div className="col-span-1"><Label>Cidade</Label><Input {...form.register("cidade")} placeholder="Cidade" className="mt-1.5" /></div>
+        <div className="grid grid-cols-2 gap-3">
+          <div><Label>Cidade</Label><Input {...form.register("cidade")} placeholder="Cidade" className="mt-1.5" /></div>
           <div><Label>UF</Label><Input {...form.register("estado")} placeholder="SP" maxLength={2} className="mt-1.5" /></div>
         </div>
       </div>
@@ -155,11 +238,18 @@ function MedicosTab() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const addForm = useForm({ defaultValues: MEDICO_DEFAULTS });
-  const editForm = useForm({ defaultValues: MEDICO_DEFAULTS });
+  const addForm = useForm({
+    defaultValues: MEDICO_DEFAULTS,
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+  });
+  const editForm = useForm({
+    defaultValues: MEDICO_DEFAULTS,
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+  });
 
   const onAdd = addForm.handleSubmit((data) => {
-    if (!data.nome) return;
     createMutation.mutate({ ...data, fonoIds: addFonoIds });
   });
 
@@ -280,13 +370,57 @@ const FONO_DEFAULTS = {
   observacoes: "", porcentagemComIndicacao: "10", porcentagemSemIndicacao: "20"
 };
 
+function FieldError({ message }: { message?: string }) {
+  if (!message) return null;
+  return <p className="text-xs text-destructive mt-1 flex items-center gap-1"><span>⚠️</span>{message}</p>;
+}
+
 function FonoFormFields({ form }: { form: any }) {
+  const { loading: cepLoading, error: cepError, lookup: lookupCep } = useCepLookup();
+  const { errors } = form.formState;
+
+  const handleCepBlur = async (e: React.FocusEvent<HTMLInputElement>) => {
+    const cep = e.target.value;
+    if (cep.replace(/\D/g, "").length === 8) {
+      const data = await lookupCep(cep);
+      if (data) {
+        form.setValue("logradouro", data.logradouro, { shouldDirty: true });
+        form.setValue("bairro", data.bairro, { shouldDirty: true });
+        form.setValue("cidade", data.cidade, { shouldDirty: true });
+        form.setValue("estado", data.estado, { shouldDirty: true });
+        toast.success("Endereço preenchido automaticamente!");
+      }
+    }
+  };
+
+  const handleCepSearch = async () => {
+    const cep = form.getValues("cep");
+    const data = await lookupCep(cep);
+    if (data) {
+      form.setValue("logradouro", data.logradouro, { shouldDirty: true });
+      form.setValue("bairro", data.bairro, { shouldDirty: true });
+      form.setValue("cidade", data.cidade, { shouldDirty: true });
+      form.setValue("estado", data.estado, { shouldDirty: true });
+      toast.success("Endereço preenchido automaticamente!");
+    } else if (cepError) {
+      toast.error(cepError);
+    }
+  };
+
   return (
     <div className="space-y-4 max-h-[65vh] overflow-y-auto pr-1">
       {/* Dados Profissionais */}
       <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Dados Profissionais</p>
-        <div><Label>Nome Completo *</Label><Input {...form.register("nome")} placeholder="Nome completo" className="mt-1.5" /></div>
+        <div>
+          <Label>Nome Completo <span className="text-destructive">*</span></Label>
+          <Input
+            {...form.register("nome", { required: "Nome é obrigatório" })}
+            placeholder="Nome completo"
+            className={`mt-1.5 ${errors.nome ? "border-destructive focus-visible:ring-destructive" : ""}`}
+          />
+          <FieldError message={errors.nome?.message} />
+        </div>
         <div className="grid grid-cols-2 gap-3">
           <div><Label>CRFa</Label><Input {...form.register("crfa")} placeholder="CRFa/UF" className="mt-1.5" /></div>
         </div>
@@ -307,14 +441,57 @@ function FonoFormFields({ form }: { form: any }) {
       <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Contato</p>
         <div className="grid grid-cols-2 gap-3">
-          <div><Label>Telefone</Label><Input {...form.register("telefone")} placeholder="(00) 0000-0000" className="mt-1.5" /></div>
-          <div><Label>Celular</Label><Input {...form.register("celular")} placeholder="(00) 00000-0000" className="mt-1.5" /></div>
+          <div>
+            <Label>Telefone</Label>
+            <Input
+              {...form.register("telefone")}
+              placeholder="(00) 0000-0000"
+              maxLength={14}
+              className="mt-1.5"
+              onChange={(e) => form.setValue("telefone", maskPhone(e.target.value), { shouldDirty: true })}
+            />
+          </div>
+          <div>
+            <Label>Celular</Label>
+            <Input
+              {...form.register("celular")}
+              placeholder="(00) 00000-0000"
+              maxLength={15}
+              className="mt-1.5"
+              onChange={(e) => form.setValue("celular", maskCelular(e.target.value), { shouldDirty: true })}
+            />
+          </div>
         </div>
         <div><Label>E-mail</Label><Input {...form.register("email")} type="email" placeholder="fono@clinica.com.br" className="mt-1.5" /></div>
       </div>
       {/* Endereço */}
       <div className="rounded-lg border bg-muted/20 p-3 space-y-3">
         <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Endereço</p>
+        {/* CEP com busca automática */}
+        <div>
+          <Label>CEP</Label>
+          <div className="flex gap-2 mt-1.5">
+            <Input
+              {...form.register("cep")}
+              placeholder="00000-000"
+              maxLength={9}
+              onBlur={handleCepBlur}
+              className="flex-1"
+            />
+            <Button
+              type="button"
+              variant="outline"
+              size="sm"
+              onClick={handleCepSearch}
+              disabled={cepLoading}
+              className="shrink-0 gap-1.5 px-3"
+            >
+              {cepLoading ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Search className="w-3.5 h-3.5" />}
+              {cepLoading ? "Buscando..." : "Buscar"}
+            </Button>
+          </div>
+          {cepError && <p className="text-xs text-destructive mt-1">{cepError}</p>}
+        </div>
         <div className="grid grid-cols-3 gap-3">
           <div className="col-span-2"><Label>Logradouro</Label><Input {...form.register("logradouro")} placeholder="Rua, Av., Alameda..." className="mt-1.5" /></div>
           <div><Label>Número</Label><Input {...form.register("numero")} placeholder="Nº" className="mt-1.5" /></div>
@@ -323,8 +500,7 @@ function FonoFormFields({ form }: { form: any }) {
           <div><Label>Complemento</Label><Input {...form.register("complemento")} placeholder="Sala, Andar..." className="mt-1.5" /></div>
           <div><Label>Bairro</Label><Input {...form.register("bairro")} placeholder="Bairro" className="mt-1.5" /></div>
         </div>
-        <div className="grid grid-cols-3 gap-3">
-          <div><Label>CEP</Label><Input {...form.register("cep")} placeholder="00000-000" className="mt-1.5" /></div>
+        <div className="grid grid-cols-2 gap-3">
           <div><Label>Cidade</Label><Input {...form.register("cidade")} placeholder="Cidade" className="mt-1.5" /></div>
           <div><Label>UF</Label><Input {...form.register("estado")} placeholder="SP" maxLength={2} className="mt-1.5" /></div>
         </div>
@@ -389,11 +565,18 @@ function FonosTab() {
     onError: (e: any) => toast.error(e.message),
   });
 
-  const addForm = useForm({ defaultValues: FONO_DEFAULTS });
-  const editForm = useForm({ defaultValues: FONO_DEFAULTS });
+  const addForm = useForm({
+    defaultValues: FONO_DEFAULTS,
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+  });
+  const editForm = useForm({
+    defaultValues: FONO_DEFAULTS,
+    mode: "onSubmit",
+    reValidateMode: "onChange",
+  });
 
   const onAdd = addForm.handleSubmit((data) => {
-    if (!data.nome) return;
     createMutation.mutate(data);
   });
 
