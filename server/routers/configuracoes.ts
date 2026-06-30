@@ -144,6 +144,14 @@ export const configuracoesRouter = router({
       email: z.string().email().optional().or(z.literal("")),
       cidade: z.string().optional(),
       estado: z.string().optional(),
+      porcentagemComIndicacao: z.string().optional().refine(
+        (v) => !v || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0 && parseFloat(v) <= 100),
+        { message: "Porcentagem deve ser um número entre 0 e 100" }
+      ),
+      porcentagemSemIndicacao: z.string().optional().refine(
+        (v) => !v || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0 && parseFloat(v) <= 100),
+        { message: "Porcentagem deve ser um número entre 0 e 100" }
+      ),
       vinculos: z.array(z.object({
         medicoId: z.number(),
         porcentagem: z.string(),
@@ -178,6 +186,14 @@ export const configuracoesRouter = router({
         cidade: z.string().optional(),
         estado: z.string().optional(),
         ativa: z.boolean().optional(),
+        porcentagemComIndicacao: z.string().optional().refine(
+          (v) => !v || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0 && parseFloat(v) <= 100),
+          { message: "Porcentagem deve ser um número entre 0 e 100" }
+        ),
+        porcentagemSemIndicacao: z.string().optional().refine(
+          (v) => !v || (!isNaN(parseFloat(v)) && parseFloat(v) >= 0 && parseFloat(v) <= 100),
+          { message: "Porcentagem deve ser um número entre 0 e 100" }
+        ),
       }),
       vinculos: z.array(z.object({
         medicoId: z.number(),

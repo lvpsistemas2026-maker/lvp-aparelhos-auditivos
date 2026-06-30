@@ -91,6 +91,10 @@ export const fonoaudiologas = mysqlTable("fonoaudiologas", {
   email: varchar("email", { length: 320 }),
   cidade: varchar("cidade", { length: 100 }),
   estado: varchar("estado", { length: 2 }),
+  // Porcentagem com indicação médica (padrão 10%)
+  porcentagemComIndicacao: decimal("porcentagemComIndicacao", { precision: 5, scale: 2 }).default("10.00"),
+  // Porcentagem sem indicação médica (padrão 20%)
+  porcentagemSemIndicacao: decimal("porcentagemSemIndicacao", { precision: 5, scale: 2 }).default("20.00"),
   ativa: boolean("ativa").default(true).notNull(),
   createdAt: timestamp("createdAt").defaultNow().notNull(),
   updatedAt: timestamp("updatedAt").defaultNow().onUpdateNow().notNull(),

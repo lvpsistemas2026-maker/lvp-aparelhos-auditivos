@@ -271,16 +271,29 @@ function FonosTab() {
 
   const { data: fonos, isLoading } = trpc.configuracoes.listFonos.useQuery();
   const createMutation = trpc.configuracoes.createFono.useMutation({
-    onSuccess: () => { toast.success("Fonoaudióloga cadastrada!"); utils.configuracoes.listFonos.invalidate(); setShowAdd(false); addForm.reset(); },
+    onSuccess: () => {
+      toast.success("Fonoaudióloga cadastrada!");
+      utils.configuracoes.listFonos.invalidate();
+      setShowAdd(false);
+      addForm.reset();
+    },
     onError: (e: any) => toast.error(e.message),
   });
   const updateMutation = trpc.configuracoes.updateFono.useMutation({
-    onSuccess: () => { toast.success("Fonoaudióloga atualizada!"); utils.configuracoes.listFonos.invalidate(); setEditing(null); },
+    onSuccess: () => {
+      toast.success("Fonoaudióloga atualizada!");
+      utils.configuracoes.listFonos.invalidate();
+      setEditing(null);
+    },
     onError: (e: any) => toast.error(e.message),
   });
 
-  const addForm = useForm({ defaultValues: { nome: "", crfa: "", telefone: "", email: "" } });
-  const editForm = useForm({ defaultValues: { nome: "", crfa: "", telefone: "", email: "" } });
+  const addForm = useForm({
+    defaultValues: { nome: "", crfa: "", telefone: "", email: "", porcentagemComIndicacao: "10", porcentagemSemIndicacao: "20" }
+  });
+  const editForm = useForm({
+    defaultValues: { nome: "", crfa: "", telefone: "", email: "", porcentagemComIndicacao: "10", porcentagemSemIndicacao: "20" }
+  });
 
   const onAdd = addForm.handleSubmit((data) => {
     if (!data.nome) return;
@@ -291,6 +304,40 @@ function FonosTab() {
     if (!editing) return;
     updateMutation.mutate({ id: editing.id, data });
   });
+
+  const PorcentagemFields = ({ form }: { form: any }) => (
+    <div className="rounded-lg border bg-muted/30 p-3 space-y-3">
+      <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Comissões sobre Venda de Aparelhos</p>
+      <div className="grid grid-cols-2 gap-3">
+        <div>
+          <Label className="text-sm">Com Indicação Médica (%)</Label>
+          <div className="relative mt-1.5">
+            <Input
+              {...form.register("porcentagemComIndicacao")}
+              type="number" min="0" max="100" step="0.1"
+              placeholder="10"
+              className="pr-8"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">Padrão: 10%</p>
+        </div>
+        <div>
+          <Label className="text-sm">Sem Indicação Médica (%)</Label>
+          <div className="relative mt-1.5">
+            <Input
+              {...form.register("porcentagemSemIndicacao")}
+              type="number" min="0" max="100" step="0.1"
+              placeholder="20"
+              className="pr-8"
+            />
+            <span className="absolute right-3 top-1/2 -translate-y-1/2 text-sm text-muted-foreground">%</span>
+          </div>
+          <p className="text-xs text-muted-foreground mt-1">Padrão: 20%</p>
+        </div>
+      </div>
+    </div>
+  );
 
   return (
     <div className="space-y-4">
@@ -307,25 +354,39 @@ function FonosTab() {
               <TableRow>
                 <TableHead>Nome</TableHead>
                 <TableHead className="hidden sm:table-cell">CRFa</TableHead>
-                <TableHead className="hidden md:table-cell">Telefone</TableHead>
-                <TableHead className="hidden lg:table-cell">E-mail</TableHead>
+                <TableHead className="hidden md:table-cell">% c/ Indicação</TableHead>
+                <TableHead className="hidden lg:table-cell">% s/ Indicação</TableHead>
+                <TableHead className="hidden xl:table-cell">Contato</TableHead>
                 <TableHead className="text-right">Ações</TableHead>
               </TableRow>
             </TableHeader>
             <TableBody>
               {isLoading ? (
                 Array.from({ length: 3 }).map((_, i) => (
-                  <TableRow key={i}>{Array.from({ length: 5 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
+                  <TableRow key={i}>{Array.from({ length: 6 }).map((_, j) => <TableCell key={j}><Skeleton className="h-4 w-full" /></TableCell>)}</TableRow>
                 ))
               ) : fonos?.length === 0 ? (
-                <TableRow><TableCell colSpan={5} className="text-center py-8 text-muted-foreground">Nenhuma fonoaudióloga cadastrada</TableCell></TableRow>
+                <TableRow><TableCell colSpan={6} className="text-center py-8 text-muted-foreground">Nenhuma fonoaudióloga cadastrada</TableCell></TableRow>
               ) : (
                 fonos?.map((f: any) => (
                   <TableRow key={f.id} className="hover:bg-muted/40">
                     <TableCell className="font-medium text-sm">{f.nome}</TableCell>
                     <TableCell className="hidden sm:table-cell text-sm text-muted-foreground">{f.crfa ?? "—"}</TableCell>
-                    <TableCell className="hidden md:table-cell text-sm text-muted-foreground">{f.telefone ?? "—"}</TableCell>
-                    <TableCell className="hidden lg:table-cell text-sm text-muted-foreground">{f.email ?? "—"}</TableCell>
+                    <TableCell className="hidden md:table-cell text-sm">
+                      {f.porcentagemComIndicacao ? (
+                        <Badge variant="secondary" className="font-semibold bg-blue-50 text-blue-700 border-blue-200">
+                          {parseFloat(f.porcentagemComIndicacao).toFixed(1)}%
+                        </Badge>
+                      ) : <span className="text-muted-foreground">10%</span>}
+                    </TableCell>
+                    <TableCell className="hidden lg:table-cell text-sm">
+                      {f.porcentagemSemIndicacao ? (
+                        <Badge variant="secondary" className="font-semibold bg-green-50 text-green-700 border-green-200">
+                          {parseFloat(f.porcentagemSemIndicacao).toFixed(1)}%
+                        </Badge>
+                      ) : <span className="text-muted-foreground">20%</span>}
+                    </TableCell>
+                    <TableCell className="hidden xl:table-cell text-sm text-muted-foreground">{f.telefone ?? f.email ?? "—"}</TableCell>
                     <TableCell className="text-right">
                       <Button variant="ghost" size="icon" className="h-8 w-8" onClick={() => {
                         setEditing(f);
@@ -333,6 +394,8 @@ function FonosTab() {
                         editForm.setValue("crfa", f.crfa ?? "");
                         editForm.setValue("telefone", f.telefone ?? "");
                         editForm.setValue("email", f.email ?? "");
+                        editForm.setValue("porcentagemComIndicacao", f.porcentagemComIndicacao ?? "10");
+                        editForm.setValue("porcentagemSemIndicacao", f.porcentagemSemIndicacao ?? "20");
                       }}>
                         <Edit className="w-3.5 h-3.5" />
                       </Button>
@@ -345,37 +408,41 @@ function FonosTab() {
         </CardContent>
       </Card>
 
-      <Dialog open={showAdd} onOpenChange={setShowAdd}>
-        <DialogContent className="max-w-md">
+      {/* Dialog: Nova Fonoaudióloga */}
+      <Dialog open={showAdd} onOpenChange={(open) => { setShowAdd(open); if (!open) addForm.reset(); }}>
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Nova Fonoaudióloga</DialogTitle></DialogHeader>
-          <form onSubmit={onAdd} className="space-y-3">
+          <form onSubmit={onAdd} className="space-y-4">
             <div><Label>Nome *</Label><Input {...addForm.register("nome")} placeholder="Nome completo" className="mt-1.5" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label>CRFa</Label><Input {...addForm.register("crfa")} placeholder="CRFa/UF" className="mt-1.5" /></div>
-              <div><Label>Telefone</Label><Input {...addForm.register("telefone")} className="mt-1.5" /></div>
+              <div><Label>Telefone</Label><Input {...addForm.register("telefone")} placeholder="(00) 00000-0000" className="mt-1.5" /></div>
             </div>
             <div><Label>E-mail</Label><Input {...addForm.register("email")} type="email" className="mt-1.5" /></div>
+            <PorcentagemFields form={addForm} />
             <DialogFooter>
-              <Button type="button" variant="outline" onClick={() => setShowAdd(false)}>Cancelar</Button>
+              <Button type="button" variant="outline" onClick={() => { setShowAdd(false); addForm.reset(); }}>Cancelar</Button>
               <Button type="submit" disabled={createMutation.isPending}>Cadastrar</Button>
             </DialogFooter>
           </form>
         </DialogContent>
       </Dialog>
 
+      {/* Dialog: Editar Fonoaudióloga */}
       <Dialog open={editing !== null} onOpenChange={open => !open && setEditing(null)}>
-        <DialogContent className="max-w-md">
+        <DialogContent className="max-w-lg">
           <DialogHeader><DialogTitle>Editar Fonoaudióloga</DialogTitle></DialogHeader>
-          <form onSubmit={onEdit} className="space-y-3">
+          <form onSubmit={onEdit} className="space-y-4">
             <div><Label>Nome *</Label><Input {...editForm.register("nome")} className="mt-1.5" /></div>
             <div className="grid grid-cols-2 gap-3">
               <div><Label>CRFa</Label><Input {...editForm.register("crfa")} className="mt-1.5" /></div>
               <div><Label>Telefone</Label><Input {...editForm.register("telefone")} className="mt-1.5" /></div>
             </div>
             <div><Label>E-mail</Label><Input {...editForm.register("email")} type="email" className="mt-1.5" /></div>
+            <PorcentagemFields form={editForm} />
             <DialogFooter>
               <Button type="button" variant="outline" onClick={() => setEditing(null)}>Cancelar</Button>
-              <Button type="submit" disabled={updateMutation.isPending}>Salvar</Button>
+              <Button type="submit" disabled={updateMutation.isPending}>Salvar Alterações</Button>
             </DialogFooter>
           </form>
         </DialogContent>

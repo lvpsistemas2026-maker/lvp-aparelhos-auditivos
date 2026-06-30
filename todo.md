@@ -76,3 +76,11 @@
 - [x] Adicionar seção de vinculação de Fonoaudiólogas ao médico (0 ou mais)
 - [x] Exibir fonoaudiólogas vinculadas na listagem de médicos
 - [x] Criar/atualizar procedures tRPC para gerenciar vínculos médico-fono
+
+## Melhorias Módulo Fonoaudiólogas
+
+- [x] Adicionar campo porcentagemComIndicacao (padrão 10%) no schema/banco
+- [x] Adicionar campo porcentagemSemIndicacao (padrão 20%) no schema/banco
+- [x] Exibir colunas de porcentagem na listagem de fonoaudiólogas
+- [x] Adicionar campos de porcentagem nos formulários de criação/edição
+- [x] Validação server-side: valores entre 0 e 100
